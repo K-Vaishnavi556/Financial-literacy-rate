@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import{saveProgress,saveQuizResult}from"../api";
 
 function SavingQuiz() {
   const navigate = useNavigate();
@@ -239,19 +240,20 @@ function SavingQuiz() {
   const questions = quizData.questions;
   const question = questions[currentQuestion];
 
-  const handleNext = () => {
-    if (selected === null) {
-      return;
-    }
+ const handleNext = async () => {
+  if (selected === null) {
+    return;
+  }
 
-    const newScore =
-      score + (selected === question.answer ? 1 : 0);
+  const newScore =
+    score + (selected === question.answer ? 1 : 0);
 
-    if (currentQuestion === questions.length - 1) {
-      localStorage.setItem(
-        "savingCompleted",
-        "true"
-      );
+  if (currentQuestion === questions.length - 1) {
+    try {
+      await saveProgress("Investing");
+      await saveQuizResult("Investing", newScore, questions.length);
+
+      localStorage.setItem("investingCompleted", "true");
 
       navigate("/result", {
         state: {
@@ -259,13 +261,16 @@ function SavingQuiz() {
           total: questions.length,
         },
       });
-    } else {
-      setScore(newScore);
-      setCurrentQuestion(currentQuestion + 1);
-      setSelected(null);
+    } catch (error) {
+      console.error(error);
+      alert("Could not save your result. Please try again.");
     }
-  };
-
+  } else {
+    setScore(newScore);
+    setCurrentQuestion(currentQuestion + 1);
+    setSelected(null);
+  }
+};
   return (
     <div className="quiz-page">
 

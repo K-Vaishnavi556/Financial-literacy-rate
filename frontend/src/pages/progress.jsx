@@ -1,16 +1,35 @@
 import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { getProgress, clearProgress } from "../api";
 
 function Progress() {
   const navigate = useNavigate();
 
-  const budgetingCompleted =
-    localStorage.getItem("budgetingCompleted") === "true";
+  const [progress, setProgress] = useState([]);
+  const [error, setError] = useState("");
 
-  const savingCompleted =
-    localStorage.getItem("savingCompleted") === "true";
+  useEffect(() => {
+    loadProgress();
+  }, []);
 
-  const investingCompleted =
-    localStorage.getItem("investingCompleted") === "true";
+  const loadProgress = async () => {
+    try {
+      const data = await getProgress();
+      setProgress(data);
+      setError("");
+    } catch (err) {
+      setError("Unable to load progress. Please check the backend server.");
+    }
+  };
+
+  const isCompleted = (topic) =>
+    progress.some(
+      (item) => item.topic === topic && item.completed === 1
+    );
+
+  const budgetingCompleted = isCompleted("Budgeting");
+  const savingCompleted = isCompleted("Saving");
+  const investingCompleted = isCompleted("Investing");
 
   const completedCount = [
     budgetingCompleted,
@@ -20,12 +39,14 @@ function Progress() {
 
   const percentage = Math.round((completedCount / 3) * 100);
 
-  const resetProgress = () => {
-    localStorage.removeItem("budgetingCompleted");
-    localStorage.removeItem("savingCompleted");
-    localStorage.removeItem("investingCompleted");
-
-    window.location.reload();
+  const resetProgress = async () => {
+    try {
+      await clearProgress();
+      setProgress([]);
+      setError("");
+    } catch (err) {
+      setError("Could not reset progress. Please try again.");
+    }
   };
 
   return (
@@ -37,9 +58,9 @@ function Progress() {
         Track your progress through the financial literacy topics.
       </p>
 
-      {/* OVERALL PROGRESS */}
-      <div className="progress-summary">
+      {error && <p>{error}</p>}
 
+      <div className="progress-summary">
         <h2>Overall Progress</h2>
 
         <div className="progress-bar">
@@ -51,69 +72,37 @@ function Progress() {
 
         <h3>{percentage}% Completed</h3>
 
-        <p>
-          {completedCount} out of 3 topics completed
-        </p>
-
+        <p>{completedCount} out of 3 topics completed</p>
       </div>
 
-      {/* TOPIC PROGRESS */}
       <div className="progress-cards">
 
-        {/* BUDGETING */}
         <div className="progress-card">
           <div className="progress-icon">💰</div>
-
           <h2>Budgeting</h2>
-
-          {budgetingCompleted ? (
-            <div className="status completed">
-              ✅ Completed
-            </div>
-          ) : (
-            <div className="status pending">
-              ⏳ Not Completed
-            </div>
-          )}
+          <div className={`status ${budgetingCompleted ? "completed" : "pending"}`}>
+            {budgetingCompleted ? "✅ Completed" : "⏳ Not Completed"}
+          </div>
         </div>
 
-        {/* SAVING */}
         <div className="progress-card">
           <div className="progress-icon">🏦</div>
-
           <h2>Saving</h2>
-
-          {savingCompleted ? (
-            <div className="status completed">
-              ✅ Completed
-            </div>
-          ) : (
-            <div className="status pending">
-              ⏳ Not Completed
-            </div>
-          )}
+          <div className={`status ${savingCompleted ? "completed" : "pending"}`}>
+            {savingCompleted ? "✅ Completed" : "⏳ Not Completed"}
+          </div>
         </div>
 
-        {/* INVESTING */}
         <div className="progress-card">
           <div className="progress-icon">📈</div>
-
           <h2>Investing</h2>
-
-          {investingCompleted ? (
-            <div className="status completed">
-              ✅ Completed
-            </div>
-          ) : (
-            <div className="status pending">
-              ⏳ Not Completed
-            </div>
-          )}
+          <div className={`status ${investingCompleted ? "completed" : "pending"}`}>
+            {investingCompleted ? "✅ Completed" : "⏳ Not Completed"}
+          </div>
         </div>
 
       </div>
 
-      {/* BUTTONS */}
       <div className="progress-actions">
 
         <button
